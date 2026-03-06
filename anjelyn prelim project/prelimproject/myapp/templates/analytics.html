@@ -1,0 +1,176 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pro Analytics Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Fonts & Chart.js -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    /* Reset & Base */
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; transition: all 0.3s; }
+    body { display:flex; min-height:100vh; background:#f0f2f5; color:#333; }
+
+    /* Dark Mode */
+    body.dark { background:#1c1c1e; color:#eee; }
+    body.dark .sidebar { background: linear-gradient(180deg,#2c2c2e,#3a3a3c); color:#eee; }
+    body.dark .card { background: rgba(255,255,255,0.05); color:#fff; }
+    body.dark canvas { background: #2c2c2e; }
+
+    /* Sidebar */
+    .sidebar {
+        width:250px; background: linear-gradient(180deg,#4a90e2,#357ABD); color:#fff;
+        display:flex; flex-direction:column; padding:30px 20px; transition: width 0.3s;
+    }
+    .sidebar h2 { text-align:center; margin-bottom:40px; font-size:28px; letter-spacing:1px; }
+    .sidebar a {
+        display:flex; align-items:center; color:#fff; text-decoration:none;
+        padding:12px 15px; border-radius:12px; margin-bottom:12px; font-weight:600;
+        font-size:16px; transition: all 0.3s;
+    }
+    .sidebar a:hover { background: rgba(255,255,255,0.15); transform:translateX(5px); }
+    .sidebar a i { margin-right:12px; }
+
+    /* Main */
+    .main { flex:1; padding:40px; }
+    .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:40px; }
+    .header h1 { font-size:32px; color:#4a90e2; font-weight:700; }
+    .header .profile { display:flex; align-items:center; gap:15px; }
+    .header .profile img { width:45px; height:45px; border-radius:50%; object-fit:cover; border:2px solid #4a90e2; }
+
+    /* Toggle Button */
+    .theme-toggle {
+        cursor:pointer;
+        background:#fff; color:#4a90e2; border:none;
+        padding:6px 12px; border-radius:8px; font-weight:600;
+    }
+
+    /* Cards - Glass + Animated */
+    .cards {
+        display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:25px; margin-bottom:50px;
+    }
+    .card {
+        background: rgba(255,255,255,0.15); backdrop-filter: blur(15px); border-radius:16px;
+        padding:25px; box-shadow:0 15px 30px rgba(0,0,0,0.05); transition: transform 0.3s, box-shadow 0.3s;
+        display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
+    }
+    .card:hover { transform: translateY(-8px); box-shadow: 0 25px 40px rgba(0,0,0,0.1); }
+    .card h3 { color:#fff; margin-bottom:12px; font-size:18px; font-weight:600; }
+    .card p { font-size:26px; font-weight:700; color:#fff; }
+
+    /* Charts */
+    .charts { display:grid; grid-template-columns:1fr 1fr; gap:35px; }
+    canvas { border-radius:16px; padding:20px; box-shadow:0 15px 30px rgba(0,0,0,0.05); transition: transform 0.3s; }
+    canvas:hover { transform: scale(1.02); }
+
+    /* Responsive */
+    @media (max-width:900px) {
+        body { flex-direction:column; }
+        .sidebar { width:100%; flex-direction:row; overflow-x:auto; padding:15px; }
+        .sidebar h2 { display:none; }
+        .sidebar a { flex:1; justify-content:center; }
+        .charts { grid-template-columns:1fr; }
+    }
+</style>
+</head>
+<body>
+<div class="sidebar">
+    <h2>Pro Analytics</h2>
+    <a href="{% url 'dashboard' %}"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="{% url 'settings' %}"><i class="fa-solid fa-gear"></i> Settings</a>
+    <a href="{% url 'logout' %}"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+</div>
+
+<div class="main">
+    <div class="header">
+        <h1>Pro Analytics Dashboard</h1>
+        <div class="profile">
+            <span>{{ user.username }}</span>
+            <img src="{% static 'images/profile.png' %}" alt="Profile">
+            <button class="theme-toggle">Toggle Dark</button>
+        </div>
+    </div>
+
+    <div class="cards">
+        <div class="card">
+            <h3>Total Users</h3>
+            <p class="count" data-target="1234">0</p>
+        </div>
+        <div class="card">
+            <h3>Active Users</h3>
+            <p class="count" data-target="567">0</p>
+        </div>
+        <div class="card">
+            <h3>Revenue</h3>
+            <p class="count" data-target="12345">0</p>
+        </div>
+        <div class="card">
+            <h3>New Signups</h3>
+            <p class="count" data-target="89">0</p>
+        </div>
+    </div>
+
+    <div class="charts">
+        <canvas id="lineChart"></canvas>
+        <canvas id="pieChart"></canvas>
+    </div>
+</div>
+
+<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+<script>
+    // Dark Mode Toggle
+    const toggleBtn = document.querySelector('.theme-toggle');
+    toggleBtn.addEventListener('click', () => document.body.classList.toggle('dark'));
+
+    // Animated Counter
+    const counters = document.querySelectorAll('.count');
+    counters.forEach(counter => {
+        const updateCount = () => {
+            const target = +counter.getAttribute('data-target');
+            const current = +counter.innerText.replace(/,/g,'');
+            const increment = Math.ceil(target / 100);
+            if(current < target){
+                counter.innerText = (current + increment).toLocaleString();
+                setTimeout(updateCount, 20);
+            } else {
+                counter.innerText = target.toLocaleString();
+            }
+        };
+        updateCount();
+    });
+
+    // Line Chart
+    const ctxLine = document.getElementById('lineChart').getContext('2d');
+    new Chart(ctxLine, {
+        type:'line',
+        data:{
+            labels:['Jan','Feb','Mar','Apr','May','Jun'],
+            datasets:[{
+                label:'User Growth',
+                data:[100,200,300,500,700,1000],
+                borderColor:'#4a90e2',
+                backgroundColor:'rgba(74,144,226,0.2)',
+                fill:true,
+                tension:0.4
+            }]
+        },
+        options:{responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true},x:{}}}
+    });
+
+    // Pie Chart
+    const ctxPie = document.getElementById('pieChart').getContext('2d');
+    new Chart(ctxPie,{
+        type:'pie',
+        data:{
+            labels:['Free Users','Premium Users','Trial Users'],
+            datasets:[{data:[60,30,10], backgroundColor:['#4a90e2','#50e3c2','#f5a623'] }]
+        },
+        options:{responsive:true, plugins:{legend:{position:'bottom'}}}
+    });
+</script>
+</body>
+</html>

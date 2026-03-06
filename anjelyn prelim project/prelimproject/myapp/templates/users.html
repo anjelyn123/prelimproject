@@ -1,0 +1,147 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Users Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Reset & Base */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { display: flex; min-height: 100vh; background: #f5f7fa; color: #333; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 220px;
+            background: #4a90e2;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        .sidebar h2 { text-align: center; margin-bottom: 30px; font-size: 24px; }
+        .sidebar a {
+            color: #fff; text-decoration: none;
+            padding: 12px 15px; border-radius: 8px;
+            margin-bottom: 10px; transition: background 0.3s;
+        }
+        .sidebar a:hover { background: rgba(255,255,255,0.2); }
+
+        /* Main Content */
+        .main {
+            flex: 1;
+            padding: 30px 40px;
+        }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 30px;
+        }
+        .header h1 { font-size: 28px; color: #4a90e2; }
+
+        /* Search */
+        .search-box {
+            margin-bottom: 20px;
+        }
+        .search-box input {
+            width: 100%; padding: 12px 15px;
+            border-radius: 8px; border: 1px solid #ccc;
+            font-size: 16px;
+        }
+
+        /* Users Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+        th, td {
+            padding: 15px 20px;
+            text-align: left;
+        }
+        th {
+            background: #4a90e2;
+            color: #fff;
+            font-weight: 600;
+        }
+        tr:nth-child(even) { background: #f9f9f9; }
+        tr:hover { background: rgba(74,144,226,0.1); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; flex-direction: row; overflow-x: auto; }
+            .sidebar a { flex: 1; text-align: center; }
+            table, th, td { font-size: 14px; padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Users</h2>
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+        <a href="{% url 'analytics' %}">Analytics</a>
+        <a href="{% url 'settings' %}">Settings</a>
+        <a href="{% url 'logout' %}">Logout</a>
+    </div>
+
+    <div class="main">
+        <div class="header">
+            <h1>Users List</h1>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search users...">
+        </div>
+
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Joined Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.is_active|yesno:"Active,Inactive" }}</td>
+                    <td>{{ user.date_joined|date:"M d, Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align:center;">No users found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Simple Search Filter
+        const searchInput = document.getElementById('searchInput');
+        const usersTable = document.getElementById('usersTable').getElementsByTagName('tbody')[0];
+
+        searchInput.addEventListener('keyup', function() {
+            const filter = searchInput.value.toLowerCase();
+            const rows = usersTable.getElementsByTagName('tr');
+
+            for (let i = 0; i < rows.length; i++) {
+                let username = rows[i].getElementsByTagName('td')[1];
+                if (username) {
+                    let textValue = username.textContent || username.innerText;
+                    rows[i].style.display = textValue.toLowerCase().indexOf(filter) > -1 ? '' : 'none';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
